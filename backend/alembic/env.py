@@ -3,6 +3,7 @@ from app.core.database import Base, engine
 from app.core.config import settings
 import app.models
 import app.models.retail
+import app.models.campaign
 
 if context.is_offline_mode():
     context.configure(url=settings.DATABASE_URL, target_metadata=Base.metadata, literal_binds=True)
