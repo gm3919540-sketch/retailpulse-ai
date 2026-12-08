@@ -62,3 +62,31 @@ After migration and tests pass, inspect `git status` and `git --no-pager diff --
 ## Roadmap
 
 01 infrastructure; 02 identity and authentication; 03 customer/order/inventory intelligence and RFM; 04 Gemini/LangChain/LangGraph; 05 providers; 06 Redis/Celery workers; 07 React dashboard; 08 testing and AWS deployment.
+
+## Fragment 03 — Retail intelligence (supersedes previous status)
+
+Merge this patch into the existing repository, preserving `.env`, `.git`, frontend dependencies and the corrected authentication test. Stop the backend, start Docker Compose, unblock and run `update-fragment-03.ps1` from the root, then run `test.ps1`. Expected migration: `0002_retail (head)`. Start the backend and authorize Swagger with a fresh login token.
+
+### Retail endpoints
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST / GET | /api/customers | Create / list customers |
+| POST | /api/customers/import | JSON containing CSV text (name,email,phone) |
+| PATCH | /api/customers/{ident}/consent | Update channel consent flags |
+| POST / GET | /api/products | Create / list products |
+| PATCH | /api/products/{ident}/stock | Set stock |
+| POST / GET | /api/orders | Create / list orders |
+| GET | /api/segments | RFM metrics and segment |
+
+All endpoints require authentication and scope queries to the current organization. Both staff and admins can manage retail data in this MVP. Composite foreign keys enforce tenant consistency for order references. Consent defaults to false; only record affirmative consent when actually obtained. CSV import is atomic and rejects duplicate emails within a tenant. Prices are integer minor units (100 paise = INR 1); assume one currency per organization. Order creation snapshots product prices and uses conditional atomic stock updates in one transaction; insufficient stock rolls back the order. RFM uses all recorded orders, distinct order counts, last purchase date and total line-item spend. Fixed thresholds: Lost >180 days, At Risk >90 days, Champion <=30 days with >=5 orders and >=1,000,000 minor units, Loyal >=3 orders, New one order within 30 days, otherwise Regular. Customers without orders are No purchases. Thresholds are illustrative, not calibrated to real data.
+
+### Swagger example
+
+Create customer: `{"name":"Buyer","email":"buyer@example.com"}`. Create product: `{"sku":"TEA-1","name":"Tea","price_minor":10000,"stock":5}`. Copy returned IDs into order body: `{"customer_id":"CUSTOMER_ID","items":[{"product_id":"PRODUCT_ID","quantity":2}]}`. Expect total_minor 20000, remaining stock 3, and segment New. Import CSV using `{"csv_text":"name,email,phone\nAnother Buyer,another@example.com,1234567890"}`. Use synthetic data only.
+
+### Limitations and tradeoffs
+
+Lists are capped at 1000 rows; pagination, returns, order idempotency, consent audit history, currency configuration and production load testing are deferred. Migration uses model table definitions for this checkpoint; freeze the schema before changing those models in later migrations. No AI or message sending yet. Runtime test execution in the authoring environment was blocked by unavailable Redis dependency; run the full suite locally before committing. Do not downgrade a database containing retail data without a backup.
+
+Git checkpoint: `git add .`, verify no secrets are staged, `git commit -m "feat: add retail data and RFM segmentation"`, `git push origin main`.
