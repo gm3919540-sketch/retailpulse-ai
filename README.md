@@ -2,97 +2,63 @@
 
 Agentic omnichannel marketing automation for retail businesses.
 
-## Status — Fragment 01: infrastructure
+## Status: Fragment 02 — identity and tenancy
 
-Implemented: FastAPI health endpoints, SQLAlchemy connection pool, PostgreSQL and Redis containers, React/Tailwind status page, setup scripts and infrastructure integration tests. AI, authentication, customer models and sending are **not implemented yet**. No real messages are sent.
+Fragment 01 provides FastAPI health endpoints, PostgreSQL, Redis, Docker Compose, React/Vite/Tailwind and infrastructure tests. Fragment 02 adds organization and user models, migrations, JWT login, Argon2 password hashing, admin/staff roles and tenant-scoped user management. Customer intelligence, AI, messaging, workers and the full dashboard are planned. No real messages are sent.
 
-## Business problem and target flow
-
-Retailers have purchase and inventory data but campaign planning and execution can require manual work. RetailPulse will turn an owner's objective into a validated campaign, obtain approval, and dispatch consent-aware messages.
+## Architecture and rationale
 
 ```mermaid
 flowchart TD
-  A[React dashboard] --> B[FastAPI]
-  B --> C[(PostgreSQL)]
-  B --> D[LangGraph campaign workflow - planned]
-  D --> E[Human approval - planned]
-  E --> F[Redis queue]
-  F --> G[Celery workers - planned]
-  G --> H[Messaging providers - planned]
+ A[React dashboard] --> B[FastAPI routers]
+ B --> C[JWT authentication and role checks]
+ C --> D[SQLAlchemy sessions]
+ D --> E[(PostgreSQL)]
+ B --> F[(Redis)]
+ B -. planned .-> G[LangGraph and human approval]
+ G -. planned .-> H[Celery and messaging providers]
 ```
 
-## Why these technologies?
+FastAPI provides typed APIs and OpenAPI; SQLAlchemy provides ORM sessions and connection pooling (similar to Hibernate). PostgreSQL enforces relational integrity. Alembic versions schema changes independently of application startup. Redis supports future asynchronous jobs. React and Tailwind support a component-based dashboard. Docker Compose provides reproducible infrastructure. A modular monolith minimizes operational complexity.
 
-| Technology | Reason |
-|---|---|
-| FastAPI | Typed HTTP APIs, validation and automatic OpenAPI documentation |
-| SQLAlchemy | ORM, transaction sessions and connection pooling; analogous to Hibernate |
-| PostgreSQL | Relational integrity for customers, orders and campaigns |
-| Redis | Fast broker for future background jobs |
-| React / Tailwind | Component-based dashboard and consistent styling |
-| Docker Compose | Reproducible local infrastructure |
-| LangChain / LangGraph (planned) | LLM integration and stateful approval workflows |
-| Alembic (planned) | Versioned database schema migrations |
-| Celery (planned) | Background execution outside HTTP requests |
+## Identity flow
 
-A modular monolith minimizes deployment complexity while preserving module boundaries.
+Registration creates a new organization and its ADMIN in one transaction. Emails are globally unique and normalized to lowercase. Passwords are hashed with Argon2; plaintext is never stored. Login verifies the hash and issues a signed HS256 JWT valid for 30 minutes. Protected routes validate the signature, expiry and issuer, then load the current user from the database. Roles and tenant IDs come from the database, not client input. Only admins can create staff or list users in their own organization. Staff cannot promote themselves. Tenant filtering is application-level, not PostgreSQL row-level security; future customer and campaign queries must enforce the same scope.
 
-## Current execution flow
+## Run locally
 
-Browser -> Vite proxy -> FastAPI `/api/health` -> SQLAlchemy session executes `SELECT 1` -> Redis `PING` -> JSON status -> React. The endpoint returns HTTP 503 when a dependency is unavailable. SQLAlchemy returns connections to its pool when sessions close.
-
-## Run locally (Windows PowerShell)
-
-Prerequisites: Python 3.11/3.12 on PATH, Node 22, Git, Docker Desktop running with modern Compose. Extract this archive into a new repository folder. From that folder:
+Prerequisites: existing Fragment 01 project, Docker Desktop, Python virtual environment and Node. Preserve `.env`, `.git`, frontend files and database volumes. Merge this archive into the existing project root. Start infrastructure with `docker compose up -d`. Stop the backend before applying migrations.
 
 ```powershell
-Set-ExecutionPolicy -Scope Process RemoteSigned
-.\setup.ps1
+Set-ExecutionPolicy -Scope Process RemoteSigned -Force
+Unblock-File .\update-fragment-02.ps1
+Unblock-File .\test.ps1
+.\update-fragment-02.ps1
+.\test.ps1
 ```
 
-Open two terminals in the repository root:
+Run `./start-backend.ps1` and `./start-frontend.ps1` in separate terminals. Open http://localhost:8000/docs and http://localhost:5173. Health endpoint remains `/api/health`. The frontend is unchanged; use Swagger for authentication testing.
 
-```powershell
-.\start-backend.ps1
-```
+## API walkthrough
 
-```powershell
-.\start-frontend.ps1
-```
+| Method | Path | Access |
+|---|---|---|
+| POST | /api/auth/register | Public; creates a new tenant |
+| POST | /api/auth/login | Public |
+| GET | /api/auth/me | Bearer token |
+| POST | /api/organization/staff | Admin |
+| GET | /api/organization/users | Admin, own tenant only |
 
-Open http://localhost:5173 and http://localhost:8000/docs. Expected health JSON: `{"application":"RetailPulse AI","status":"healthy","database":"up","redis":"up"}`.
+Register with `{"email":"owner@example.com","password":"example-password-123","organization_name":"Demo Store"}`. Login with email and password. Copy the access token into Swagger Authorize (without adding Bearer manually). Call /api/auth/me, then create staff with a different email and password. Login as staff and verify that listing users returns 403. Use fictional data only.
 
-```powershell
-.	est.ps1
-```
+## Testing and tradeoffs
 
-Tests require running database containers. Expected: two passing tests and successful frontend build. Stop servers with Ctrl+C and infrastructure with `docker compose down` (preserves database volume).
-
-## Folder structure
-
-`backend/app/core`: configuration and database; `routers`: HTTP endpoints; `models`, `schemas`, `services`, `repositories`, `agents`, `integrations`, `workers`: reserved for later fragments. `frontend/src`: dashboard. `backend/tests`: tests. Root scripts automate setup and execution.
-
-## Security and limitations
-
-Secrets are generated locally in ignored `.env`. Database and Redis ports bind to loopback only. This is a development foundation, not a production deployment. No authentication or tenant isolation yet. Do not use real customer data. Dependency installation and live infrastructure tests must be verified locally. If ports 5433 or 6380 conflict, change both Compose mappings and matching URLs. Do not delete existing database volumes to fix passwords without backing up data.
+Existing health tests require running PostgreSQL and Redis. Identity integration tests use isolated in-memory SQLite to avoid modifying local data; migration is applied separately to PostgreSQL by the update script. Tests cover duplicate email, bad credentials, missing token, staff role and cross-tenant list isolation. Run `npm audit` in frontend to recheck dependencies. No refresh tokens, password reset, rate limiting, email verification or production HTTPS yet. Use a strong generated JWT secret in ignored `.env`. Do not expose this development app publicly. Production readiness requires these controls and PostgreSQL integration tests.
 
 ## Git checkpoint
 
-After tests pass, create an empty GitHub repository named `retailpulse-ai` and run:
-
-```powershell
-git init
-git branch -M main
-git check-ignore .env
-git add .
-git diff --cached --stat
-git commit -m "chore: initialize RetailPulse infrastructure and health checks"
-git remote add origin https://github.com/YOUR_USERNAME/retailpulse-ai.git
-git push -u origin main
-```
-
-Check that `.env` is not staged. Commit generated `frontend/package-lock.json` for reproducibility.
+After migration and tests pass, inspect `git status` and `git --no-pager diff --stat`. Confirm `.env` remains ignored. Commit with `git add .`, `git commit -m "feat: add tenant identity and JWT authentication"`, then `git push`. No need to initialize Git again.
 
 ## Roadmap
 
-01 infrastructure; 02 models and authentication; 03 customer intelligence; 04 AI workflow; 05 providers; 06 workers; 07 dashboard; 08 testing and deployment. Later fragments are planned, not included in this archive.
+01 infrastructure; 02 identity and authentication; 03 customer/order/inventory intelligence and RFM; 04 Gemini/LangChain/LangGraph; 05 providers; 06 Redis/Celery workers; 07 React dashboard; 08 testing and AWS deployment.
