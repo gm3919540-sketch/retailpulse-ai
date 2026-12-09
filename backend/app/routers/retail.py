@@ -1,75 +1,26 @@
 import csv, io
 from datetime import date
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import select, update, func
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models import User
 from app.models.retail import Customer, Product, Order, OrderItem
 from app.routers.auth import current_user
 
+from app.repositories.segments import calculate_segments
+from app.repositories.common import scoped, view, commit
+from app.schemas.retail import (
+    CustomerInput,
+    Consent,
+    ProductInput,
+    Stock,
+    Line,
+    OrderInput,
+    CSVInput,
+)
+
 router = APIRouter(prefix="/api", tags=["Retail"])
-
-
-class CustomerInput(BaseModel):
-    name: str = Field(min_length=1, max_length=120)
-    email: EmailStr
-    phone: str | None = Field(default=None, max_length=32)
-
-
-class Consent(BaseModel):
-    email_consent: bool = False
-    sms_consent: bool = False
-    whatsapp_consent: bool = False
-
-
-class ProductInput(BaseModel):
-    sku: str = Field(min_length=1, max_length=64)
-    name: str = Field(min_length=1, max_length=120)
-    price_minor: int = Field(ge=0, le=100000000)
-    stock: int = Field(ge=0, le=1000000)
-
-
-class Stock(BaseModel):
-    stock: int = Field(ge=0, le=1000000)
-
-
-class Line(BaseModel):
-    product_id: str
-    quantity: int = Field(gt=0, le=10000)
-
-
-class OrderInput(BaseModel):
-    customer_id: str
-    items: list[Line] = Field(min_length=1, max_length=100)
-    purchased_on: date = Field(default_factory=date.today)
-
-
-class CSVInput(BaseModel):
-    csv_text: str = Field(max_length=200000)
-
-
-def scoped(db, model, user, ident):
-    obj = db.scalar(
-        select(model).where(model.id == ident, model.organization_id == user.organization_id)
-    )
-    if obj is None:
-        raise HTTPException(404, "Not found")
-    return obj
-
-
-def view(obj):
-    return {c.name: getattr(obj, c.name) for c in obj.__table__.columns}
-
-
-def commit(db):
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(409, "Duplicate or invalid record")
 
 
 @router.post("/customers", status_code=201)
@@ -230,56 +181,4 @@ def orders(user: User = Depends(current_user), db: Session = Depends(get_db)):
 
 @router.get("/segments")
 def segments(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    totals = (
-        select(
-            Order.customer_id.label("cid"),
-            func.max(Order.purchased_on).label("last"),
-            func.count(func.distinct(Order.id)).label("frequency"),
-            func.sum(OrderItem.quantity * OrderItem.price_minor).label("money"),
-        )
-        .join(
-            OrderItem,
-            (OrderItem.order_id == Order.id) & (OrderItem.organization_id == Order.organization_id),
-        )
-        .where(Order.organization_id == user.organization_id)
-        .group_by(Order.customer_id)
-        .subquery()
-    )
-    rows = db.execute(
-        select(Customer.id, Customer.name, totals.c.last, totals.c.frequency, totals.c.money)
-        .outerjoin(totals, totals.c.cid == Customer.id)
-        .where(Customer.organization_id == user.organization_id)
-    )
-    result = []
-    for ident, name, last, f, m in rows:
-        r = (date.today() - last).days if last else None
-        f = f or 0
-        m = m or 0
-        label = (
-            "No purchases"
-            if r is None
-            else (
-                "Lost"
-                if r > 180
-                else (
-                    "At Risk"
-                    if r > 90
-                    else (
-                        "Champion"
-                        if r <= 30 and f >= 5 and m >= 1000000
-                        else "Loyal" if f >= 3 else "New" if f == 1 and r <= 30 else "Regular"
-                    )
-                )
-            )
-        )
-        result.append(
-            dict(
-                customer_id=ident,
-                name=name,
-                recency_days=r,
-                frequency=f,
-                monetary_minor=m,
-                segment=label,
-            )
-        )
-    return result
+    return calculate_segments(user, db)

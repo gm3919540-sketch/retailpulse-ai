@@ -138,3 +138,20 @@ React dashboard uses existing same-origin Vite API proxy and native fetch, with 
 Tailwind v4 utilities and theme CSS, Axios, Lucide icons, Recharts, Framer Motion, React Router, Markdown and Sonner. Preserves existing API operations. Adds table search, status badges, INR price entry, customer names in orders, readable campaign drafts, job polling and charts from actual API data. No backend changes. Existing native confirmation dialogs and single-item order form remain; shadcn, drag-and-drop and full chat redesign are not included. Browser and npm build verification required locally. BrowserRouter requires SPA fallback in production.
 ## Fragment 13.2: QA and final frontend candidate
 Friendly validation, sanitized FastAPI validation errors, CSV file selection and raw preview, customer segment/name mapping, Growth result cards, conversation message styling, job status panels and past schedule rejection. No database migration. Playwright starter suite covers local validation, mocked login failure and protected route. Run with frontend running: `cd frontend; npx playwright test`. Real integration regression, critic guardrails, full chat redesign, Shadcn, custom dialogs and bundle splitting are not included. Existing technical JSON remains available in collapsed details. Job polling is not a delivery receipt. Verify build and all affected flows locally before deployment.
+
+## Fragment 13.4 — Source organization
+
+The application remains a modular monolith with a separate Celery worker. HTTP routes, database models, migrations, public response contracts, model prompts and delivery modes are unchanged by this structural update.
+
+- `backend/app/agents/graphs/`: graph construction, transitions and invocation for campaign, grounded campaign, copilot, growth and conversations.
+- `backend/app/agents/nodes/`: node factories that bind per-request dependencies and keep execution state local to the graph invocation.
+- `backend/app/agents/tools/`: sales, customer and inventory tools, argument validation and the ordered tool registry. Tool descriptions are part of the model interface.
+- `backend/app/agents/*_support.py`: workflow schemas, state types and supporting functions.
+- `backend/app/integrations/`: Gemini chat and embeddings, SMTP and Twilio adapters. Live WhatsApp remains disabled.
+- `backend/app/repositories/`: shared tenant-scoped record lookup, commit handling and RFM segmentation queries. Other retail queries remain in their existing routers and tools.
+- `backend/app/schemas/retail.py`: retail request validation models.
+- `backend/app/workers/dispatch.py`: Celery polling and dispatch. Existing `app.services.jobs:celery` entry point is retained for compatibility.
+- `backend/app/services/`: service entry points, messaging routing and knowledge processing; compatibility imports preserve existing callers and tests.
+- `frontend/src/main.jsx`: React bootstrap; `App.jsx`: shared session, navigation and page orchestration; `pages/`: twelve page components; `api/client.js`: HTTP transport and error handling; `components/WorkspaceCommon.jsx`: shared rendering components.
+
+The existing Nova components, CSS, Vite proxy and bulk import implementation are retained. This update does not introduce a database migration. The update script applies Black and Prettier and runs the existing backend tests and frontend build. Rebuild the worker image after tests, using `docker compose -f docker-compose.yml -f compose.worker.yml up -d --build worker`. Run browser smoke tests with DRY_RUN enabled before deployment.
