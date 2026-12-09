@@ -3,8 +3,10 @@ from app.main import app
 
 client = TestClient(app)
 
+
 def test_root():
     assert client.get("/").status_code == 200
+
 
 def test_infrastructure():
     response = client.get("/api/health")

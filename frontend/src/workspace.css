@@ -1,0 +1,121 @@
+/* RetailPulse theme compatibility fix */
+
+.app.dark {
+  --rp-text: #f1f5f9;
+  --rp-muted: #a1aec5;
+  --rp-accent: #a5b4fc;
+}
+
+.app.light {
+  --rp-text: #172033;
+  --rp-muted: #526078;
+  --rp-accent: #4338ca;
+}
+
+.app {
+  color: var(--rp-text);
+  min-width: 0;
+}
+
+.app small,
+.app .muted,
+.app th,
+.app summary,
+.app .rp-empty {
+  color: var(--rp-muted);
+}
+
+.app aside button.nav {
+  color: var(--rp-muted);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.app aside button.nav svg {
+  flex-shrink: 0;
+}
+
+.app aside button.nav:hover,
+.app aside button.nav.active,
+.app aside h2 span {
+  color: var(--rp-accent);
+}
+
+.app main {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app main > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.app main > header > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.app section,
+.app article,
+.app .rp-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app .rp-tab {
+  color: var(--rp-muted);
+}
+
+.app .rp-tab[data-state='active'] {
+  color: var(--rp-text);
+}
+
+.app .rp-list {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.app .rp-card h2,
+.app .rp-card h3 {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.app td,
+.app th {
+  vertical-align: middle;
+  text-align: left;
+}
+
+.app .pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.5;
+}
+
+.app.dark .good {
+  color: #6ee7b7;
+}
+
+.app.dark .warn {
+  color: #fcd34d;
+}
+
+.app.dark .neutral {
+  color: #a5b4fc;
+}
+
+.app input::placeholder,
+.app textarea::placeholder {
+  color: var(--rp-muted);
+  opacity: 1;
+}

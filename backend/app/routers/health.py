@@ -9,6 +9,7 @@ from app.core.database import get_db
 router = APIRouter(prefix="/api", tags=["Health"])
 logger = logging.getLogger(__name__)
 
+
 @router.get("/health")
 def health(response: Response, db: Session = Depends(get_db)):
     database = redis = "down"
@@ -18,7 +19,9 @@ def health(response: Response, db: Session = Depends(get_db)):
     except Exception:
         logger.warning("Database health check failed")
     try:
-        with Redis.from_url(settings.REDIS_URL, socket_connect_timeout=2, socket_timeout=2) as client:
+        with Redis.from_url(
+            settings.REDIS_URL, socket_connect_timeout=2, socket_timeout=2
+        ) as client:
             if client.ping():
                 redis = "up"
     except Exception:
@@ -26,4 +29,9 @@ def health(response: Response, db: Session = Depends(get_db)):
     healthy = database == redis == "up"
     if not healthy:
         response.status_code = 503
-    return {"application": settings.APP_NAME, "status": "healthy" if healthy else "degraded", "database": database, "redis": redis}
+    return {
+        "application": settings.APP_NAME,
+        "status": "healthy" if healthy else "degraded",
+        "database": database,
+        "redis": redis,
+    }
