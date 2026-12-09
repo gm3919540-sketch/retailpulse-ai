@@ -1,3 +1,4 @@
+from app.routers.copilot import router as copilot_router
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.routers.health import router
@@ -17,3 +18,5 @@ app.include_router(delivery_router)
 @app.get("/")
 def root():
     return {"message": "Welcome to RetailPulse AI", "version": "0.1.0"}
+
+app.include_router(copilot_router)

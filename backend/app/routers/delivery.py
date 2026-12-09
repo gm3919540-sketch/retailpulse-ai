@@ -46,7 +46,17 @@ def dispatch(ident:str,user:User=Depends(admin),db:Session=Depends(get_db)):
             else:
                 d.provider_id=send(cfg,obj.channel,recipient,draft['text'])
                 d.status='SIMULATED' if cfg.DRY_RUN else 'SUBMITTED'
-        except Exception:
-            d.status='UNKNOWN'
+        except Exception as e:
+            import httpx
+
+            if isinstance(e, httpx.HTTPStatusError):
+                error = e.response.json()
+                print("Provider status:", e.response.status_code)
+                print("Provider error code:", error.get("code"))
+                print("Provider message:", error.get("message"))
+            else:
+                print("Delivery error type:", type(e).__name__)
+
+            d.status = 'UNKNOWN'
         db.commit()
     return records(db,user,ident)

@@ -1,0 +1,4 @@
+
+## Fragment 07: AI Business Copilot
+
+POST `/api/copilot/ask` accepts an authenticated question. Gemini selects from six read-only tools. LangGraph routes model tool calls to SQL-backed functions and returns their results to the model for synthesis. The response includes a tool trace for debugging. The organization is bound from the authenticated user, never from model arguments. Customer rankings omit names and contact information; product names and aggregate metrics are sent to Gemini. Do not enter sensitive information in questions. This is a stateless agent with bounded tool execution, not persistent memory. Monetary units assume INR. Existing RFM segmentation is deterministic. No campaign creation, messaging, migrations or new dependencies are introduced. Live Gemini testing is required; WhatsApp and paid SMS testing remain pending.

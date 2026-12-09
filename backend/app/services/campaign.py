@@ -27,7 +27,7 @@ def get_model():
     from langchain_google_genai import ChatGoogleGenerativeAI
     cfg=AISettings()
     if not cfg.GOOGLE_API_KEY: raise ValueError('GOOGLE_API_KEY missing')
-    return ChatGoogleGenerativeAI(model=cfg.GEMINI_MODEL,google_api_key=cfg.GOOGLE_API_KEY,temperature=0,max_retries=1,timeout=30)
+    return ChatGoogleGenerativeAI(model=cfg.GEMINI_MODEL,google_api_key=cfg.GOOGLE_API_KEY,temperature=0,max_retries=3,timeout=120)
 
 def generate(goal, channel, audience, model):
     def plan(s):
