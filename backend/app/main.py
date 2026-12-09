@@ -1,3 +1,4 @@
+from app.routers.conversations import router as conversations_router
 from app.routers.grounded import router as grounded_router
 from app.routers.knowledge import router as knowledge_router
 from app.routers.growth import router as growth_router
@@ -29,3 +30,5 @@ app.include_router(growth_router)
 app.include_router(knowledge_router)
 
 app.include_router(grounded_router)
+
+app.include_router(conversations_router)
