@@ -1,0 +1,4 @@
+import React from 'react';
+import ReactMarkdown from 'react-markdown';
+export default function Markdown({children}){return <div className="answer"><ReactMarkdown>{String(children||'')}</ReactMarkdown></div>}
+
