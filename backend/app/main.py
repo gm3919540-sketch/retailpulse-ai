@@ -1,3 +1,4 @@
+from app.routers.growth import router as growth_router
 from app.routers.copilot import router as copilot_router
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -20,3 +21,5 @@ def root():
     return {"message": "Welcome to RetailPulse AI", "version": "0.1.0"}
 
 app.include_router(copilot_router)
+
+app.include_router(growth_router)

@@ -103,3 +103,9 @@ LangSmith tracing is optional via process environment variables `LANGSMITH_TRACI
 
 POST `/api/copilot/ask` accepts an authenticated question. Gemini selects from six read-only tools. LangGraph routes model tool calls to SQL-backed functions and returns their results to the model for synthesis. The response includes a tool trace for debugging. The organization is bound from the authenticated user, never from model arguments. Customer rankings omit names and contact information; product names and aggregate metrics are sent to Gemini. Do not enter sensitive information in questions. This is a stateless agent with bounded tool execution, not persistent memory. Monetary units assume INR. Existing RFM segmentation is deterministic. No campaign creation, messaging, migrations or new dependencies are introduced. Live Gemini testing is required; WhatsApp and paid SMS testing remain pending.
 
+
+## Fragment 08: AI Growth Workflow
+
+POST `/api/growth/analyze` (JWT required): `{"goal":"Improve customer retention","days":30}`.
+The LangGraph supervisor runs six existing tenant-scoped read-only tools once, then a combined strategy/content LLM node and a critic LLM node. A failed review triggers at most one revision and re-review. Two to four logical model invocations (provider retries may add requests). No new database tables or dependencies. No campaign is saved or dispatched; human review is a response status, not a persisted approval. The existing campaign approval API remains separate. The critic is probabilistic, not a guarantee of correctness. Customer identities are excluded by existing tools; product names and aggregate business metrics are sent to the model. Currency assumes INR. Tests use fake tools and models to check routing and call limits without API usage. Run update-fragment-08.ps1 and restart backend. Run test.ps1 before a live test.
+
