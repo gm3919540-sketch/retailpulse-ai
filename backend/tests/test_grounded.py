@@ -1,8 +1,25 @@
 from app.services.grounded import guardrails, run, Strategy, Content, Review
+def test_first_purchase_eligibility():
+    sources = [
+        {
+            'text': 'First-time customers receive 12% discount.'
+        }
+    ]
+
+    errors = guardrails(
+        {
+            'text': '12% discount',
+            'citations': [1]
+        },
+        sources,
+        'email'
+    )
+
+    assert 'Include first-purchase eligibility' in errors
 
 def test_guardrails():
     sources=[{'text':'First-time customers receive 12% discount.'}]
-    assert not guardrails({'text':'12% discount','citations':[1]},sources,'email')
+    assert not guardrails({'text':'12% discount on your first purchase','citations':[1]},sources,'email')
     assert guardrails({'text':'20% discount','citations':[1]},sources,'email')
     assert guardrails({'text':'hypothetical offer','citations':[]},sources,'email')
     assert guardrails({'text':'hello','citations':[2]},sources,'email')

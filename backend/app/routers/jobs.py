@@ -20,7 +20,7 @@ def enqueue(ident:str,data:JobInput,user:User=Depends(admin),db:Session=Depends(
     cfg=MessagingSettings(); mode='DRY_RUN' if cfg.DRY_RUN else 'LIVE'
     if not cfg.DRY_RUN and obj.channel=='whatsapp': raise HTTPException(409,'Live WhatsApp unavailable')
     now=datetime.now(timezone.utc); when=data.run_at or now
-    if when.tzinfo is None or when>now+timedelta(days=30): raise HTTPException(422,'Use timezone-aware date within 30 days')
+    if when.tzinfo is None or (data.run_at is not None and when <= now) or when>now+timedelta(days=30): raise HTTPException(422,'Choose a future timezone-aware date within 30 days, or leave blank')
     p={'id':str(uuid4()),'org':user.organization_id,'cid':ident,'mode':mode,'when':when}
     db.execute(text("INSERT INTO dispatch_jobs(id,organization_id,campaign_id,mode,status,run_at) VALUES (:id,:org,:cid,:mode,'QUEUED',:when) ON CONFLICT(campaign_id,mode) DO NOTHING"),p)
     row=db.execute(text('SELECT * FROM dispatch_jobs WHERE organization_id=:org AND campaign_id=:cid AND mode=:mode'),p).mappings().one(); db.commit(); return dict(row)

@@ -35,3 +35,7 @@ app.include_router(grounded_router)
 app.include_router(conversations_router)
 
 app.include_router(jobs_router)
+
+from fastapi.exceptions import RequestValidationError
+from app.core.validation_errors import safe_validation_error
+app.add_exception_handler(RequestValidationError, safe_validation_error)

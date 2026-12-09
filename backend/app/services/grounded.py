@@ -34,6 +34,17 @@ def guardrails(content, sources, channel):
         normalize=lambda x: re.sub(r'\s+|rs\.?|₹','',x.lower())
         if normalize(value) not in [normalize(v) for v in re.findall(r'\d+(?:\.\d+)?\s*%|(?:₹|rs\.?\s*)\d+(?:\.\d+)?',evidence,re.I)]: issues.append('Unsupported numeric offer: '+value)
     if re.search(r'\b(discount|coupon|offer|free|reward|return|replacement|shipping)\b',text,re.I) and not ids: issues.append('Policy or offer claim needs citations')
+    # Conservative checks for explicit percentage offers with caps and codes.
+    if re.search(r"\d+(?:\.\d+)?\s*%", text):
+        caps=re.findall(r"maximum discount\s*:\s*(?:rs\.?\s*|₹)([\d,]+(?:\.\d+)?)", evidence, re.I)
+        for cap in caps:
+            if not re.search(r"(?:up to|maximum(?: discount)?|capped at|save up to)\s*(?:rs\.?\s*|₹)"+re.escape(cap)+r"\b",text,re.I):
+                issues.append('Include the documented maximum discount')
+        codes=re.findall(r"discount code\s*:\s*([a-z0-9_-]+)",evidence,re.I)
+        if codes and not any(re.search(r"\b"+re.escape(code)+r"\b",text,re.I) for code in codes):
+            issues.append('Include the documented coupon code')
+        if 'first-time' in evidence and not re.search(r"first[- ](?:time|purchase|order)",text,re.I):
+            issues.append('Include first-purchase eligibility')
     return issues
 
 def run(goal, channel, evidence, sources, counts, model):
@@ -43,10 +54,11 @@ def run(goal, channel, evidence, sources, counts, model):
     def strategy(s):
         return {'strategy':invoke(Strategy,'Select a segment with consent-eligible customers. Use actual evidence, distinguish lifetime from period metrics. Do not infer demand from stock or browsing from registration.',{**context,'previous_review':s.get('review')})}
     def content(s):
-        return {'content':invoke(Content,'Write one generic customer-facing marketing message. Only use offers and policy claims explicitly supported by numbered sources. Cite sources in citations field, not in message. No links or hypothetical offers. SMS max 160 characters. Respect offer eligibility.',{**context,'strategy':s['strategy'],'previous_review':s.get('review')}),'attempts':s.get('attempts',0)+1}
+        return {'content':invoke(Content,'Write one generic customer-facing marketing message. Only use offers and policy claims explicitly supported by numbered sources. Cite sources in citations field, not in message. No links or hypothetical offers. SMS max 160 characters. Respect offer eligibility. Include all documented caps, coupon codes and first-purchase conditions.',{**context,'strategy':s['strategy'],'previous_review':s.get('review')}),'attempts':s.get('attempts',0)+1}
     def critic(s):
         r=invoke(Review,'Reject unsupported claims, invented coupon codes, incorrect offer eligibility, misleading policy wording, ungrounded strategy, or missing citations. Check selected audience eligibility and channel. Pass only when no issues.',{**context,'strategy':s['strategy'],'content':s['content']})
         issues=r['issues']+guardrails(s['content'],sources,channel)
+        if re.search(r'first[- ](?:time|purchase|order)',s['content']['text'],re.I) and s['strategy']['segment']!='No purchases': issues.append('First-purchase offer requires No purchases audience')
         if not counts.get(s['strategy']['segment'],0): issues.append('No eligible audience')
         return {'review':{'passed':r['passed'] and not issues,'issues':issues}}
     g=StateGraph(State)
