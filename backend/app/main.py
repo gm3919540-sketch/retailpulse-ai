@@ -1,3 +1,4 @@
+from app.routers.jobs import router as jobs_router
 from app.routers.conversations import router as conversations_router
 from app.routers.grounded import router as grounded_router
 from app.routers.knowledge import router as knowledge_router
@@ -32,3 +33,5 @@ app.include_router(knowledge_router)
 app.include_router(grounded_router)
 
 app.include_router(conversations_router)
+
+app.include_router(jobs_router)
