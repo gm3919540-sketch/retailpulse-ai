@@ -1,0 +1,3 @@
+RetailPulse demo store policy (fictional test data).
+Unused products may be returned within 14 days of delivery with proof of purchase.
+No introductory discounts are currently approved. Marketing emails must not promise discounts or free shipping unless explicitly authorized.

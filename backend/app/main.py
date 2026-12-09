@@ -1,3 +1,4 @@
+from app.routers.knowledge import router as knowledge_router
 from app.routers.growth import router as growth_router
 from app.routers.copilot import router as copilot_router
 from fastapi import FastAPI
@@ -9,7 +10,7 @@ from app.routers.campaigns import router as campaign_router
 from app.routers.delivery import router as delivery_router
 
 app = FastAPI(title="RetailPulse AI", version="0.1.0")
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_methods=["GET", "POST", "PATCH"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["*"])
 app.include_router(router)
 app.include_router(auth_router)
 app.include_router(retail_router)
@@ -23,3 +24,5 @@ def root():
 app.include_router(copilot_router)
 
 app.include_router(growth_router)
+
+app.include_router(knowledge_router)
